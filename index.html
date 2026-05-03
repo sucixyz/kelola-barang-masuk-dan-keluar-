@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi Pengurangan Stok</title>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --surface: #ffffff;
+      --surface-soft: #eef6f3;
+      --ink: #17211f;
+      --muted: #64706d;
+      --line: #dce7e2;
+      --primary: #157a6e;
+      --primary-dark: #0e5d55;
+      --accent: #e1a33b;
+      --danger: #c2413a;
+      --success: #248f57;
+      --shadow: 0 20px 50px rgba(28, 52, 47, 0.12);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        linear-gradient(135deg, rgba(21, 122, 110, 0.12), transparent 32%),
+        linear-gradient(315deg, rgba(225, 163, 59, 0.14), transparent 34%),
+        var(--bg);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 0;
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 20px;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 46px);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .title-block p {
+      max-width: 680px;
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 14px;
+      border-radius: var(--radius);
+      color: #fff;
+      background: var(--primary);
+      box-shadow: 0 10px 24px rgba(21, 122, 110, 0.18);
+      transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      background: var(--primary-dark);
+      box-shadow: 0 14px 28px rgba(21, 122, 110, 0.24);
+    }
+
+    .btn.secondary {
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+
+    .btn.secondary:hover {
+      background: var(--surface-soft);
+    }
+
+    .btn.danger {
+      background: var(--danger);
+      box-shadow: 0 10px 24px rgba(194, 65, 58, 0.18);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(220, 231, 226, 0.9);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .panel-header {
+      padding: 18px 18px 0;
+    }
+
+    .panel-header h2,
+    .section-title {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .panel-header p {
+      margin: 7px 0 0;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .form {
+      display: grid;
+      gap: 13px;
+      padding: 18px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field label {
+      color: #31413d;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      min-height: 42px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: #fbfdfc;
+      outline: none;
+      transition: border 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: rgba(21, 122, 110, 0.58);
+      box-shadow: 0 0 0 4px rgba(21, 122, 110, 0.12);
+      background: #fff;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface-soft);
+    }
+
+    .tab {
+      min-height: 38px;
+      border-radius: 6px;
+      color: var(--muted);
+      background: transparent;
+      font-weight: 800;
+    }
+
+    .tab.active {
+      color: #fff;
+      background: var(--primary);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .metric {
+      padding: 18px;
+      min-height: 112px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: 0 14px 34px rgba(28, 52, 47, 0.08);
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .metric small {
+      display: block;
+      margin-top: 9px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .content-panel {
+      overflow: hidden;
+    }
+
+    .inventory-head {
+      display: grid;
+      grid-template-columns: 1fr 250px;
+      gap: 12px;
+      align-items: center;
+      padding: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .search {
+      min-height: 42px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      outline: none;
+      background: #fbfdfc;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+
+    th,
+    td {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      color: #40504c;
+      background: #f7faf9;
+      font-size: 12px;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    td {
+      font-size: 14px;
+    }
+
+    .name-cell {
+      display: grid;
+      gap: 3px;
+    }
+
+    .name-cell strong {
+      font-size: 15px;
+    }
+
+    .name-cell small,
+    .muted {
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 84px;
+      min-height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(36, 143, 87, 0.12);
+      color: var(--success);
+    }
+
+    .badge.low {
+      background: rgba(225, 163, 59, 0.16);
+      color: #966315;
+    }
+
+    .badge.empty {
+      background: rgba(194, 65, 58, 0.12);
+      color: var(--danger);
+    }
+
+    .stock-number {
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .actions {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 7px;
+      color: var(--ink);
+      background: #eef6f3;
+      border: 1px solid var(--line);
+    }
+
+    .icon-btn:hover {
+      background: #ddeee8;
+    }
+
+    .icon-btn.delete {
+      color: var(--danger);
+      background: rgba(194, 65, 58, 0.09);
+    }
+
+    .history {
+      margin-top: 18px;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 10px;
+      max-height: 320px;
+      overflow: auto;
+      padding: 18px;
+    }
+
+    .history-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fbfdfc;
+    }
+
+    .history-icon {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      font-weight: 900;
+      background: var(--success);
+    }
+
+    .history-icon.out {
+      background: var(--danger);
+    }
+
+    .history-item strong {
+      display: block;
+      font-size: 14px;
+    }
+
+    .history-item small {
+      color: var(--muted);
+    }
+
+    .empty-state {
+      padding: 32px 18px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 5;
+      max-width: min(360px, calc(100% - 36px));
+      padding: 13px 15px;
+      border-radius: var(--radius);
+      color: #fff;
+      background: #17211f;
+      box-shadow: 0 18px 40px rgba(23, 33, 31, 0.26);
+      transform: translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    @media (max-width: 960px) {
+      .topbar,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .toolbar {
+        justify-content: flex-start;
+      }
+
+      .summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .inventory-head {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app {
+        width: min(100% - 20px, 1180px);
+        padding-top: 18px;
+      }
+
+      .summary,
+      .split {
+        grid-template-columns: 1fr;
+      }
+
+      .title-block h1 {
+        font-size: 30px;
+      }
+
+      .metric {
+        min-height: auto;
+      }
+
+      .history-item {
+        grid-template-columns: auto 1fr;
+      }
+
+      .history-item > span:last-child {
+        grid-column: 2;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="title-block">
+        <h1>Simulasi Pengurangan Stok</h1>
+        <p>Kelola barang masuk dan barang keluar secara cepat. Semua data tersimpan otomatis di localStorage browser.</p>
+      </div>
+      <div class="toolbar">
+        <button class="btn secondary" id="seedBtn" type="button">Isi Contoh</button>
+        <button class="btn danger" id="resetBtn" type="button">Reset Data</button>
+      </div>
+    </header>
+
+    <section class="summary" aria-label="Ringkasan stok">
+      <article class="metric">
+        <span>Total Barang</span>
+        <strong id="totalItems">0</strong>
+        <small>Jenis barang aktif</small>
+      </article>
+      <article class="metric">
+        <span>Total Stok</span>
+        <strong id="totalStock">0</strong>
+        <small>Akumulasi unit tersedia</small>
+      </article>
+      <article class="metric">
+        <span>Barang Menipis</span>
+        <strong id="lowStock">0</strong>
+        <small>Stok di bawah batas minimum</small>
+      </article>
+      <article class="metric">
+        <span>Transaksi</span>
+        <strong id="totalMoves">0</strong>
+        <small>Riwayat masuk dan keluar</small>
+      </article>
+    </section>
+
+    <section class="layout">
+      <aside class="panel">
+        <div class="panel-header">
+          <h2>Input Simulasi</h2>
+          <p>Tambahkan barang baru, lalu simulasikan barang masuk atau keluar.</p>
+        </div>
+
+        <form class="form" id="itemForm">
+          <div class="section-title">Tambah Barang</div>
+          <div class="field">
+            <label for="itemName">Nama Barang</label>
+            <input id="itemName" type="text" placeholder="Contoh: Beras 5 kg" required />
+          </div>
+          <div class="split">
+            <div class="field">
+              <label for="itemSku">Kode</label>
+              <input id="itemSku" type="text" placeholder="BRG-001" required />
+            </div>
+            <div class="field">
+              <label for="itemUnit">Satuan</label>
+              <input id="itemUnit" type="text" placeholder="pcs, dus, kg" required />
+            </div>
+          </div>
+          <div class="split">
+            <div class="field">
+              <label for="itemStock">Stok Awal</label>
+              <input id="itemStock" type="number" min="0" value="0" required />
+            </div>
+            <div class="field">
+              <label for="itemMin">Minimum</label>
+              <input id="itemMin" type="number" min="0" value="5" required />
+            </div>
+          </div>
+          <button class="btn" type="submit">Tambah Barang</button>
+        </form>
+
+        <form class="form" id="moveForm">
+          <div class="section-title">Transaksi Stok</div>
+          <div class="tabs" role="tablist" aria-label="Jenis transaksi">
+            <button class="tab active" id="inTab" type="button" data-type="in">Masuk</button>
+            <button class="tab" id="outTab" type="button" data-type="out">Keluar</button>
+          </div>
+          <input id="moveType" type="hidden" value="in" />
+          <div class="field">
+            <label for="moveItem">Pilih Barang</label>
+            <select id="moveItem" required></select>
+          </div>
+          <div class="split">
+            <div class="field">
+              <label for="moveQty">Jumlah</label>
+              <input id="moveQty" type="number" min="1" value="1" required />
+            </div>
+            <div class="field">
+              <label for="moveNote">Catatan</label>
+              <input id="moveNote" type="text" placeholder="Opsional" />
+            </div>
+          </div>
+          <button class="btn" id="moveBtn" type="submit">Tambah Stok</button>
+        </form>
+      </aside>
+
+      <div>
+        <section class="panel content-panel">
+          <div class="inventory-head">
+            <div>
+              <h2 class="section-title">Daftar Stok</h2>
+              <p class="muted">Pantau stok saat ini dan lakukan transaksi cepat.</p>
+            </div>
+            <input class="search" id="searchInput" type="search" placeholder="Cari barang atau kode..." />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Barang</th>
+                  <th>Stok</th>
+                  <th>Status</th>
+                  <th>Minimum</th>
+                  <th>Aksi Cepat</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryBody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="emptyInventory">Belum ada barang. Tambahkan barang pertama untuk mulai simulasi.</div>
+        </section>
+
+        <section class="panel history">
+          <div class="panel-header">
+            <h2>Riwayat Transaksi</h2>
+            <p>Aktivitas terbaru tersimpan otomatis dan bisa dilihat kembali saat halaman dibuka ulang.</p>
+          </div>
+          <div class="history-list" id="historyList"></div>
+          <div class="empty-state" id="emptyHistory">Belum ada transaksi stok.</div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = "simulasi-stok-v1";
+
+    const rupiahDate = new Intl.DateTimeFormat("id-ID", {
+      dateStyle: "medium",
+      timeStyle: "short"
+    });
+
+    const state = loadState();
+
+    const els = {
+      itemForm: document.querySelector("#itemForm"),
+      moveForm: document.querySelector("#moveForm"),
+      itemName: document.querySelector("#itemName"),
+      itemSku: document.querySelector("#itemSku"),
+      itemUnit: document.querySelector("#itemUnit"),
+      itemStock: document.querySelector("#itemStock"),
+      itemMin: document.querySelector("#itemMin"),
+      moveType: document.querySelector("#moveType"),
+      moveItem: document.querySelector("#moveItem"),
+      moveQty: document.querySelector("#moveQty"),
+      moveNote: document.querySelector("#moveNote"),
+      moveBtn: document.querySelector("#moveBtn"),
+      inventoryBody: document.querySelector("#inventoryBody"),
+      historyList: document.querySelector("#historyList"),
+      emptyInventory: document.querySelector("#emptyInventory"),
+      emptyHistory: document.querySelector("#emptyHistory"),
+      totalItems: document.querySelector("#totalItems"),
+      totalStock: document.querySelector("#totalStock"),
+      lowStock: document.querySelector("#lowStock"),
+      totalMoves: document.querySelector("#totalMoves"),
+      searchInput: document.querySelector("#searchInput"),
+      seedBtn: document.querySelector("#seedBtn"),
+      resetBtn: document.querySelector("#resetBtn"),
+      toast: document.querySelector("#toast")
+    };
+
+    function loadState() {
+      const fallback = { items: [], moves: [] };
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function makeId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    function numberValue(input) {
+      return Math.max(0, Number(input.value || 0));
+    }
+
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => els.toast.classList.remove("show"), 2400);
+    }
+
+    function getStatus(item) {
+      if (item.stock === 0) return { text: "Habis", className: "empty" };
+      if (item.stock <= item.min) return { text: "Menipis", className: "low" };
+      return { text: "Aman", className: "" };
+    }
+
+    function render() {
+      const query = els.searchInput.value.trim().toLowerCase();
+      const filtered = state.items.filter((item) => {
+        return item.name.toLowerCase().includes(query) || item.sku.toLowerCase().includes(query);
+      });
+
+      els.inventoryBody.innerHTML = filtered.map((item) => {
+        const status = getStatus(item);
+        return `
+          <tr>
+            <td>
+              <div class="name-cell">
+                <strong>${escapeHtml(item.name)}</strong>
+                <small>${escapeHtml(item.sku)} &bull; ${escapeHtml(item.unit)}</small>
+              </div>
+            </td>
+            <td><span class="stock-number">${item.stock}</span> ${escapeHtml(item.unit)}</td>
+            <td><span class="badge ${status.className}">${status.text}</span></td>
+            <td>${item.min} ${escapeHtml(item.unit)}</td>
+            <td>
+              <div class="actions">
+                <button class="icon-btn" type="button" title="Barang masuk" data-action="quick-in" data-id="${item.id}">+</button>
+                <button class="icon-btn" type="button" title="Barang keluar" data-action="quick-out" data-id="${item.id}">-</button>
+                <button class="icon-btn delete" type="button" title="Hapus barang" data-action="delete" data-id="${item.id}">x</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      els.emptyInventory.style.display = state.items.length ? "none" : "block";
+      renderOptions();
+      renderHistory();
+      renderSummary();
+    }
+
+    function renderOptions() {
+      if (!state.items.length) {
+        els.moveItem.innerHTML = '<option value="">Belum ada barang</option>';
+        els.moveItem.disabled = true;
+        return;
+      }
+
+      els.moveItem.disabled = false;
+      const current = els.moveItem.value;
+      els.moveItem.innerHTML = state.items.map((item) => {
+        return `<option value="${item.id}">${escapeHtml(item.name)} (${item.stock} ${escapeHtml(item.unit)})</option>`;
+      }).join("");
+
+      if (state.items.some((item) => item.id === current)) {
+        els.moveItem.value = current;
+      }
+    }
+
+    function renderHistory() {
+      const recent = state.moves.slice(0, 12);
+      els.historyList.innerHTML = recent.map((move) => {
+        const sign = move.type === "in" ? "+" : "-";
+        const label = move.type === "in" ? "Barang masuk" : "Barang keluar";
+        return `
+          <div class="history-item">
+            <div class="history-icon ${move.type === "out" ? "out" : ""}">${sign}</div>
+            <div>
+              <strong>${label}: ${escapeHtml(move.itemName)}</strong>
+              <small>${rupiahDate.format(new Date(move.date))}${move.note ? " &bull; " + escapeHtml(move.note) : ""}</small>
+            </div>
+            <span><strong>${sign}${move.qty}</strong></span>
+          </div>
+        `;
+      }).join("");
+
+      els.emptyHistory.style.display = state.moves.length ? "none" : "block";
+    }
+
+    function renderSummary() {
+      const totalStock = state.items.reduce((sum, item) => sum + item.stock, 0);
+      const lowStock = state.items.filter((item) => item.stock <= item.min).length;
+      els.totalItems.textContent = state.items.length;
+      els.totalStock.textContent = totalStock;
+      els.lowStock.textContent = lowStock;
+      els.totalMoves.textContent = state.moves.length;
+    }
+
+    function addMove(item, type, qty, note = "") {
+      const oldStock = item.stock;
+      item.stock = type === "in" ? item.stock + qty : item.stock - qty;
+      state.moves.unshift({
+        id: makeId(),
+        itemId: item.id,
+        itemName: item.name,
+        type,
+        qty,
+        note,
+        before: oldStock,
+        after: item.stock,
+        date: new Date().toISOString()
+      });
+      saveState();
+      render();
+    }
+
+    function setMoveType(type) {
+      els.moveType.value = type;
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.classList.toggle("active", tab.dataset.type === type);
+      });
+      els.moveBtn.textContent = type === "in" ? "Tambah Stok" : "Kurangi Stok";
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+
+    els.itemForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const name = els.itemName.value.trim();
+      const sku = els.itemSku.value.trim();
+      const unit = els.itemUnit.value.trim();
+      const stock = numberValue(els.itemStock);
+      const min = numberValue(els.itemMin);
+
+      if (state.items.some((item) => item.sku.toLowerCase() === sku.toLowerCase())) {
+        showToast("Kode barang sudah digunakan.");
+        return;
+      }
+
+      state.items.push({ id: makeId(), name, sku, unit, stock, min });
+      if (stock > 0) {
+        state.moves.unshift({
+          id: makeId(),
+          itemId: state.items[state.items.length - 1].id,
+          itemName: name,
+          type: "in",
+          qty: stock,
+          note: "Stok awal",
+          before: 0,
+          after: stock,
+          date: new Date().toISOString()
+        });
+      }
+
+      els.itemForm.reset();
+      els.itemStock.value = 0;
+      els.itemMin.value = 5;
+      saveState();
+      render();
+      showToast("Barang berhasil ditambahkan.");
+    });
+
+    els.moveForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const item = state.items.find((entry) => entry.id === els.moveItem.value);
+      const type = els.moveType.value;
+      const qty = Math.max(1, Number(els.moveQty.value || 1));
+      const note = els.moveNote.value.trim();
+
+      if (!item) {
+        showToast("Pilih barang terlebih dahulu.");
+        return;
+      }
+
+      if (type === "out" && qty > item.stock) {
+        showToast("Stok tidak cukup untuk transaksi keluar.");
+        return;
+      }
+
+      addMove(item, type, qty, note);
+      els.moveQty.value = 1;
+      els.moveNote.value = "";
+      showToast(type === "in" ? "Stok berhasil ditambah." : "Stok berhasil dikurangi.");
+    });
+
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => setMoveType(tab.dataset.type));
+    });
+
+    els.inventoryBody.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+
+      const item = state.items.find((entry) => entry.id === button.dataset.id);
+      if (!item) return;
+
+      if (button.dataset.action === "quick-in") {
+        addMove(item, "in", 1, "Aksi cepat");
+        showToast("Stok bertambah 1.");
+      }
+
+      if (button.dataset.action === "quick-out") {
+        if (item.stock <= 0) {
+          showToast("Stok sudah habis.");
+          return;
+        }
+        addMove(item, "out", 1, "Aksi cepat");
+        showToast("Stok berkurang 1.");
+      }
+
+      if (button.dataset.action === "delete") {
+        const ok = confirm(`Hapus ${item.name} dari daftar stok?`);
+        if (!ok) return;
+        state.items = state.items.filter((entry) => entry.id !== item.id);
+        state.moves.unshift({
+          id: makeId(),
+          itemId: item.id,
+          itemName: item.name,
+          type: "out",
+          qty: item.stock,
+          note: "Barang dihapus",
+          before: item.stock,
+          after: 0,
+          date: new Date().toISOString()
+        });
+        saveState();
+        render();
+        showToast("Barang dihapus.");
+      }
+    });
+
+    els.searchInput.addEventListener("input", render);
+
+    els.seedBtn.addEventListener("click", () => {
+      if (state.items.length && !confirm("Tambahkan data contoh ke data yang sudah ada?")) return;
+
+      const examples = [
+        { name: "Kopi Arabika 250g", sku: "KOP-250", unit: "pack", stock: 18, min: 6 },
+        { name: "Gula Pasir 1kg", sku: "GUL-001", unit: "kg", stock: 9, min: 10 },
+        { name: "Susu UHT Cokelat", sku: "SUS-125", unit: "dus", stock: 24, min: 8 }
+      ];
+
+      examples.forEach((entry) => {
+        if (state.items.some((item) => item.sku === entry.sku)) return;
+        const item = { id: makeId(), ...entry };
+        state.items.push(item);
+        state.moves.unshift({
+          id: makeId(),
+          itemId: item.id,
+          itemName: item.name,
+          type: "in",
+          qty: item.stock,
+          note: "Data contoh",
+          before: 0,
+          after: item.stock,
+          date: new Date().toISOString()
+        });
+      });
+
+      saveState();
+      render();
+      showToast("Data contoh berhasil ditambahkan.");
+    });
+
+    els.resetBtn.addEventListener("click", () => {
+      const ok = confirm("Reset semua data stok dan riwayat transaksi?");
+      if (!ok) return;
+      state.items = [];
+      state.moves = [];
+      saveState();
+      render();
+      showToast("Semua data sudah direset.");
+    });
+
+    render();
+  </script>
+</body>
+</html>
